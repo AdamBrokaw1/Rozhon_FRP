@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>PT Coach Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--ink:#111827;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--accent2:#1d4ed8;--green:#16a34a;--orange:#ea580c;--red:#dc2626;--nav:#0b1220}
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}.app{min-height:100vh}.topbar{height:64px;background:var(--nav);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 18px;position:sticky;top:0;z-index:10}.brand{font-weight:800;letter-spacing:.2px}.brand span{color:#60a5fa}.nav{display:flex;gap:6px}.nav button{background:transparent;color:#cbd5e1;border:0;padding:9px 12px;border-radius:8px}.nav button.active,.nav button:hover{background:#1e293b;color:#fff}.container{max-width:1180px;margin:auto;padding:20px}.grid{display:grid;gap:16px}.dashboard{grid-template-columns:2fr 1fr}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04)}h1,h2,h3{margin:0 0 12px}.muted{color:var(--muted)}.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.btn{border:1px solid var(--line);background:#fff;padding:9px 13px;border-radius:9px}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent2)}.btn.danger{color:var(--red)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{border:1px solid var(--line);border-radius:11px;padding:13px}.stat .n{font-size:24px;font-weight:800}.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.calendar{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}.dow{background:#f8fafc;font-size:12px;font-weight:700;color:var(--muted);padding:9px;border-bottom:1px solid var(--line)}.day{min-height:112px;padding:8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff}.day:nth-child(7n){border-right:0}.day.out{background:#f8fafc;color:#94a3b8}.day.today{outline:2px solid #60a5fa;outline-offset:-2px}.date{font-size:12px;font-weight:800;margin-bottom:6px}.pill{font-size:11px;padding:4px 6px;border-radius:6px;background:#dbeafe;color:#1e40af;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pill.run{background:#dcfce7;color:#166534}.pill.strength{background:#ffedd5;color:#9a3412}.pill.pt{background:#ede9fe;color:#6d28d9}.pill.recovery{background:#e0f2fe;color:#075985}.progress{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}.progress>div{height:100%;background:var(--accent)}.list{display:flex;flex-direction:column;gap:8px}.item{border:1px solid var(--line);border-radius:10px;padding:11px}.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}.modal{background:white;border-radius:16px;max-width:720px;width:100%;max-height:92vh;overflow:auto;padding:20px}.form{display:grid;gap:11px}.form label{font-size:12px;font-weight:700;color:#475569}.form input,.form select,.form textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px}.form textarea{min-height:80px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.exercise{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}.exercise-row{display:grid;grid-template-columns:1.5fr .7fr .7fr auto;gap:7px;align-items:center;margin-top:7px}.exercise-row input{border:1px solid #cbd5e1;border-radius:7px;padding:7px;min-width:0}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;border-bottom:1px solid var(--line);padding:9px;font-size:13px}.empty{padding:30px;text-align:center;color:var(--muted)}.notice{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;padding:12px;border-radius:10px;font-size:13px}.login{max-width:430px;margin:80px auto}.hide{display:none!important}@media(max-width:850px){.dashboard{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.calendar .day{min-height:82px;padding:5px}.pill{font-size:10px}.nav button{padding:8px 7px;font-size:12px}}@media(max-width:600px){.container{padding:12px}.topbar{padding:0 10px}.brand{font-size:14px}.nav button:nth-child(3){display:none}.two{grid-template-columns:1fr}.calendar{font-size:11px}.dow{padding:6px 3px;text-align:center}.day{min-height:70px}.date{font-size:11px}}
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const { createClient } = window.supabase || {};
+let sb = null;
+const CONFIG = { url: localStorage.getItem('pt_sb_url')||'', key: localStorage.getItem('pt_sb_key')||'' };
+if (CONFIG.url && CONFIG.key && createClient) sb = createClient(CONFIG.url, CONFIG.key);
+
+const demo = {
+  athlete:{id:'athlete-demo',name:'Athlete',role:'athlete'},
+  coaches:[{id:'coach-1',name:'Coach 1',role:'coach'},{id:'coach-2',name:'Coach 2',role:'coach'}],
+  workouts:[
+    {id:'w1',date:'2026-08-10',title:'Easy Run',type:'run',description:'5 miles easy. Conversational effort.',status:'planned'},
+    {id:'w2',date:'2026-08-12',title:'400m Repeats',type:'run',description:'Warm up 1 mi. 6 x 400m. 90 sec recovery. Cool down 1 mi.',status:'planned'},
+    {id:'w3',date:'2026-08-13',title:'Lower Body Strength',type:'strength',description:'Leg press 3x10; Bulgarian split squat 3x8; calf raises 3x15.',status:'planned'},
+    {id:'w4',date:'2026-08-15',title:'Long Run',type:'run',description:'8 miles easy, finish relaxed.',status:'planned'}
+  ],
+  logs:[]
+};
+let state = {page:'calendar',month:new Date(),workouts:[],logs:[],user:null,modal:null};
+
+function localLoad(){ const x=JSON.parse(localStorage.getItem('pt_demo_data')||'null'); return x||demo; }
+function localSave(){ localStorage.setItem('pt_demo_data',JSON.stringify({athlete:demo.athlete,coaches:demo.coaches,workouts:state.workouts,logs:state.logs})); }
+
+async function loadData(){
+  if(!sb){ const d=localLoad(); state.workouts=d.workouts;state.logs=d.logs;state.user=d.athlete; render(); return; }
+  // Supabase auth is optional in this prototype. If configured, use the current session.
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){ renderLogin(); return; }
+  state.user=session.user;
+  const [w,l]=await Promise.all([sb.from('workouts').select('*').order('date'),sb.from('workout_logs').select('*').order('created_at',{ascending:false})]);
+  if(w.error||l.error){ alert('Database error: '+(w.error?.message||l.error?.message)); return; }
+  state.workouts=w.data||[];state.logs=l.data||[];render();
+}
+
+function render(){
+  const root=document.getElementById('app');
+  root.innerHTML=`<div class="app">
+    <header class="topbar"><div class="brand">PT <span>Coach Hub</span></div>
+      <div class="nav">
+        <button class="${state.page==='calendar'?'active':''}" onclick="go('calendar')">Calendar</button>
+        <button class="${state.page==='dashboard'?'active':''}" onclick="go('dashboard')">Progress</button>
+        <button class="${state.page==='history'?'active':''}" onclick="go('history')">History</button>
+        <button onclick="openSettings()">⚙</button>
+      </div>
+    </header>
+    <main class="container">${state.page==='calendar'?calendarPage():state.page==='dashboard'?dashboardPage():historyPage()}</main>
+    ${state.modal?modalHtml():''}
+  </div>`;
+}
+
+function go(p){state.page=p;render()}
+function fmtDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+function typeClass(t){return t==='run'?'run':t==='strength'?'strength':t==='pt'?'pt':'recovery'}
+
+function calendarPage(){
+  const y=state.month.getFullYear(),m=state.month.getMonth();
+  const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay()), cells=[];
+  for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);cells.push(d)}
+  const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  return `<div class="row between wrap"><div><h1>Workout Calendar</h1><div class="muted">Shared plan — coaches can adjust workouts; athlete records results.</div></div><button class="btn primary" onclick="openWorkout()">＋ Add Workout</button></div>
+  <div class="card" style="margin-top:16px"><div class="calendar-head"><button class="btn" onclick="changeMonth(-1)">‹</button><h2>${state.month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button class="btn" onclick="changeMonth(1)">›</button></div>
+  <div class="calendar">${names.map(n=>`<div class="dow">${n}</div>`).join('')}${cells.map(d=>{
+    const iso=d.toISOString().slice(0,10), ws=state.workouts.filter(w=>w.date===iso);
+    const today=new Date().toISOString().slice(0,10);
+    return `<div class="day ${d.getMonth()!==m?'out':''} ${iso===today?'today':''}" onclick="openDay('${iso}')"><div class="date">${d.getDate()}</div>${ws.slice(0,3).map(w=>`<div class="pill ${typeClass(w.type)}" onclick="event.stopPropagation();openWorkout('${w.id}')">${w.title}</div>`).join('')}${ws.length>3?`<div class="muted">+${ws.length-3} more</div>`:''}</div>`}).join('')}</div></div>`;
+}
+function changeMonth(n){state.month.setMonth(state.month.getMonth()+n);render()}
+function openDay(date){state.modal={kind:'day',date};render()}
+function openWorkout(id=null){const w=id?state.workouts.find(x=>x.id===id):null;state.modal={kind:'workout',workout:w?JSON.parse(JSON.stringify(w)):null,date:w?.date||new Date().toISOString().slice(0,10)};render()}
+
+function dashboardPage(){
+  const completed=new Set(state.logs.map(x=>x.workout_id));
+  const runs=state.logs.filter(x=>x.distance).reduce((a,x)=>a+Number(x.distance||0),0);
+  const done=state.workouts.filter(w=>completed.has(w.id)).length;
+  const pct=state.workouts.length?Math.round(done/state.workouts.length*100):0;
+  const lastRun=state.logs.find(x=>x.distance);
+  return `<h1>Progress Dashboard</h1><div class="muted">One athlete, shared coaching view.</div>
+  <div class="stats" style="margin-top:16px">
+    <div class="stat"><div class="muted">Workouts completed</div><div class="n">${done}</div><div class="muted">${pct}% of scheduled</div></div>
+    <div class="stat"><div class="muted">Miles logged</div><div class="n">${runs.toFixed(1)}</div><div class="muted">All logged runs</div></div>
+    <div class="stat"><div class="muted">Last run pace</div><div class="n">${lastRun?.pace?lastRun.pace+' /mi':'—'}</div><div class="muted">${lastRun?.distance?lastRun.distance+' mi':'No run logged'}</div></div>
+    <div class="stat"><div class="muted">Workout streak</div><div class="n">${streak()} 🔥</div><div class="muted">completed days</div></div>
+  </div>
+  <div class="grid dashboard" style="margin-top:16px"><div class="card"><h2>Recent Results</h2>${state.logs.length?`<table class="table"><thead><tr><th>Date</th><th>Workout</th><th>Result</th></tr></thead><tbody>${state.logs.slice(0,8).map(l=>`<tr><td>${fmtDate((l.date||l.created_at?.slice(0,10)))}</td><td>${l.title||'Workout'}</td><td>${resultText(l)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No results logged yet.</div>'}</div>
+  <div class="card"><h2>Coaching Notes</h2><div class="notice">Use the calendar to modify the plan. The athlete can log results from each workout and coaches can review the history here.</div></div></div>`;
+}
+function streak(){let s=0;const days=[...new Set(state.logs.map(x=>x.date||x.created_at?.slice(0,10)))].sort().reverse();let cur=new Date();for(const d of days){const diff=Math.round((new Date(cur.toISOString().slice(0,10))-new Date(d))/86400000);if(diff<=1){s++;cur=new Date(d+'T12:00:00')}else break}return s}
+function resultText(l){if(l.distance)return `${l.distance} mi${l.time?' in '+l.time:''}${l.pace?' • '+l.pace+'/mi':''}`;if(l.total_volume)return `${l.total_volume} lb volume`;return l.summary||'Completed';}
+function historyPage(){return `<div class="row between"><div><h1>Workout History</h1><div class="muted">Every completed session in one place.</div></div></div><div class="card" style="margin-top:16px">${state.logs.length?`<div class="list">${state.logs.map(l=>`<div class="item"><div class="row between"><strong>${l.title||'Workout'}</strong><span class="muted">${fmtDate(l.date||l.created_at?.slice(0,10))}</span></div><div style="margin-top:6px">${resultText(l)}</div>${l.notes?`<div class="muted" style="margin-top:5px">${escapeHtml(l.notes)}</div>`:''}</div>`).join('')}</div>`:'<div class="empty">No workouts completed yet.</div>'}</div>`}
+
+function modalHtml(){
+  if(state.modal.kind==='day'){
+    const ws=state.workouts.filter(w=>w.date===state.modal.date);
+    return `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="row between"><div><h2>${fmtDate(state.modal.date)}</h2><div class="muted">${ws.length} scheduled workout(s)</div></div><button class="btn" onclick="closeModal()">Close</button></div><div class="list" style="margin-top:14px">${ws.map(w=>`<div class="item"><div class="row between"><strong>${w.title}</strong><span class="pill ${typeClass(w.type)}">${w.type}</span></div><div class="muted" style="margin-top:5px">${escapeHtml(w.description||'')}</div><div class="row" style="margin-top:9px"><button class="btn primary" onclick="openLog('${w.id}')">Log Result</button><button class="btn" onclick="openWorkout('${w.id}')">Edit</button></div></div>`).join('')||'<div class="empty">Nothing scheduled.</div>'}<button class="btn primary" onclick="openWorkout(null);state.modal.date=\''+state.modal.date+'\';">＋ Add workout</button></div></div>`;
+  }
+  if(state.modal.kind==='workout'){
+    const w=state.modal.workout||{};
+    return `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="row between"><h2>${w.id?'Edit':'Add'} Workout</h2><button class="btn" onclick="closeModal()">Close</button></div>
+    <div class="form" style="margin-top:14px"><div class="two"><div><label>Date</label><input id="wf_date" type="date" value="${w.date||state.modal.date}"></div><div><label>Workout type</label><select id="wf_type"><option value="run" ${w.type==='run'?'selected':''}>Run</option><option value="strength" ${w.type==='strength'?'selected':''}>Strength</option><option value="pt" ${w.type==='pt'?'selected':''}>PT Test / PT Event</option><option value="recovery" ${w.type==='recovery'?'selected':''}>Recovery / Mobility</option></select></div></div>
+    <div><label>Workout name</label><input id="wf_title" value="${escapeAttr(w.title||'')}"></div><div><label>Workout description</label><textarea id="wf_desc">${escapeHtml(w.description||'')}</textarea></div>
+    <div class="row between"><button class="btn primary" onclick="saveWorkout('${w.id||''}')">Save Workout</button>${w.id?`<button class="btn danger" onclick="deleteWorkout('${w.id}')">Delete</button>`:''}</div></div></div></div>`;
+  }
+  if(state.modal.kind==='log'){
+    const w=state.modal.workout;
+    return `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="row between"><div><h2>Log Workout</h2><div class="muted">${w.title} • ${fmtDate(w.date)}</div></div><button class="btn" onclick="closeModal()">Close</button></div>
+    <div class="form" style="margin-top:14px"><div class="two"><div><label>Distance (miles)</label><input id="lf_dist" type="number" step="0.01" placeholder="e.g. 3.1"></div><div><label>Total time (MM:SS)</label><input id="lf_time" placeholder="e.g. 20:14"></div></div>
+    <div class="two"><div><label>Laps / intervals completed</label><input id="lf_laps" type="number" step="1"></div><div><label>Average weight used (lb)</label><input id="lf_weight" type="number" step="1"></div></div>
+    <div><label>Result / summary</label><input id="lf_summary" placeholder="e.g. 3x10 @ 180 lb"></div>
+    <div><label>Notes</label><textarea id="lf_notes" placeholder="How did it feel? Any changes the coaches should make?"></textarea></div>
+    <div class="notice">Pace is calculated automatically when distance and time are entered.</div>
+    <div class="row between"><button class="btn primary" onclick="saveLog('${w.id}')">Save Result</button><button class="btn" onclick="closeModal()">Cancel</button></div></div></div></div>`;
+  }
+  return '';
+}
+function openLog(id){const w=state.workouts.find(x=>x.id===id);state.modal={kind:'log',workout:w};render()}
+function closeModal(){state.modal=null;render()}
+function openSettings(){state.modal={kind:'settings'};render()}
+function settingsHtml(){return ''}
+
+async function saveWorkout(id){
+  const w={id:id||crypto.randomUUID(),date:document.getElementById('wf_date').value,title:document.getElementById('wf_title').value.trim(),type:document.getElementById('wf_type').value,description:document.getElementById('wf_desc').value.trim(),status:'planned'};
+  if(!w.title){alert('Add a workout name.');return}
+  if(sb){ const {error}=await sb.from('workouts').upsert(w); if(error){alert(error.message);return} } 
+  const i=state.workouts.findIndex(x=>x.id===w.id); if(i>=0)state.workouts[i]=w;else state.workouts.push(w); localSave();closeModal();
+}
+async function deleteWorkout(id){if(!confirm('Delete this workout?'))return;if(sb){const {error}=await sb.from('workouts').delete().eq('id',id);if(error){alert(error.message);return}}state.workouts=state.workouts.filter(x=>x.id!==id);localSave();closeModal()}
+function paceFrom(dist,time){if(!dist||!time)return '';const p=time.split(':');let sec=p.length===2?Number(p[0])*60+Number(p[1]):Number(p[0]);if(!isFinite(sec)||dist<=0)return '';const total=Math.round(sec/dist),mm=Math.floor(total/60),ss=total%60;return mm+':'+String(ss).padStart(2,'0')}
+async function saveLog(workoutId){
+  const w=state.workouts.find(x=>x.id===workoutId), dist=Number(document.getElementById('lf_dist').value)||null,time=document.getElementById('lf_time').value.trim(),pace=paceFrom(dist,time);
+  const l={id:crypto.randomUUID(),workout_id:workoutId,date:w.date,title:w.title,distance:dist,time:time||null,pace:pace||null,laps:Number(document.getElementById('lf_laps').value)||null,weight:Number(document.getElementById('lf_weight').value)||null,summary:document.getElementById('lf_summary').value.trim()||null,notes:document.getElementById('lf_notes').value.trim()||null,created_at:new Date().toISOString()};
+  if(sb){const {error}=await sb.from('workout_logs').insert(l);if(error){alert(error.message);return}}state.logs.unshift(l);localSave();closeModal();
+}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function escapeAttr(s){return escapeHtml(s)}
+function renderLogin(){
+ document.getElementById('app').innerHTML=`<div class="login card"><h1>PT Coach Hub</h1><p class="muted">Sign in to the shared coaching workspace.</p><div class="form"><input id="em" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button class="btn primary" onclick="login()">Sign in</button><div class="notice">For a quick demo, leave Supabase unconfigured and the app runs in local demo mode.</div></div></div>`;
+}
+async function login(){const {error}=await sb.auth.signInWithPassword({email:document.getElementById('em').value,password:document.getElementById('pw').value});if(error)alert(error.message);else loadData()}
+function renderSettingsModal(){
+ return `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="row between"><h2>App Settings</h2><button class="btn" onclick="closeModal()">Close</button></div><p class="muted">To make this shared between phones, connect a Supabase project. The starter package includes the database SQL.</p><div class="form"><label>Supabase project URL</label><input id="sburl" value="${escapeAttr(CONFIG.url)}" placeholder="https://xxxx.supabase.co"><label>Supabase anon key</label><textarea id="sbkey">${escapeHtml(CONFIG.key)}</textarea><button class="btn primary" onclick="connectSupabase()">Save & Reload</button><div class="notice">Do not put a service-role key here. Use the public anon key only.</div></div></div></div>`;
+}
+const oldModalHtml=modalHtml;
+modalHtml=function(){if(state.modal?.kind==='settings')return renderSettingsModal();return oldModalHtml()}
+
+async function connectSupabase(){localStorage.setItem('pt_sb_url',document.getElementById('sburl').value.trim());localStorage.setItem('pt_sb_key',document.getElementById('sbkey').value.trim());location.reload()}
+loadData();
+</script>
+</body>
+</html>
